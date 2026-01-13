@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // トランザクションで店舗とユーザーを作成
-    const result = await prisma.$transaction(async (tx) => {
+    const result = await prisma.$transaction(async (tx: any) => {
       // 店舗作成
       const store = await tx.store.create({
         data: {
