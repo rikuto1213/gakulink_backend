@@ -87,13 +87,13 @@ export async function GET(request: NextRequest) {
     let filteredStores = storesWithDistance;
     if (radius && lat && lng) {
       filteredStores = storesWithDistance.filter(
-        (s) => s.distance !== undefined && s.distance <= parseFloat(radius)
+        (s: any) => s.distance !== undefined && s.distance <= parseFloat(radius)
       );
     }
 
     // 距離でソート
     if (lat && lng) {
-      filteredStores.sort((a, b) => {
+      filteredStores.sort((a: any, b: any) => {
         if (a.distance === undefined) return 1;
         if (b.distance === undefined) return -1;
         return a.distance - b.distance;
