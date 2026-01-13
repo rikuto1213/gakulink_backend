@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
     });
 
     // 距離計算とクーポン数追加
-    const storesWithDistance = stores.map((store) => {
+    const storesWithDistance = stores.map((store: any) => {
       let distance = undefined;
 
       if (lat && lng && store.lat && store.lng) {
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
         ...store,
         distance,
         activeCoupons: store.coupons.length,
-        hasStudentDiscount: store.coupons.some((c) => c.title.includes('学割')),
+        hasStudentDiscount: store.coupons.some((c: any) => c.title.includes('学割')),
       };
     });
 
