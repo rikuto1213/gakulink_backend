@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     }
 
     // トランザクションでクーポンと週間ルールを作成
-    const coupon = await prisma.$transaction(async (tx) => {
+    const coupon = await prisma.$transaction(async (tx: any) => {
       const newCoupon = await tx.coupon.create({
         data: {
           code,
