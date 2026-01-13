@@ -1,0 +1,254 @@
+generator client {
+  provider = "prisma-client-js"
+  url      = env("DATABASE_URL")
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    String   /// @access admin
+  storeId   String   /// @access admin
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id])
+  store Store @relation(fields: [storeId], references: [id])
+
+  @@unique([userId, storeId])
+}
+
+model Coupon {
+  id          Int       @id @default(autoincrement())
+  code        Int       @unique
+  title       String
+  description String?
+  createdAt   DateTime  @default(now())
+  validUntil  DateTime?
+  storeId     String?   /// @access admin
+  store       Store?    @relation(fields: [storeId], references: [id])
+
+  maxUsesPerUser Int          @default(1)
+  maxUsesTotal   Int?
+  totalUsedCount Int          @default(0)
+  // 🔗 中間テーブル経由でUserとつながる
+  usedByUsers    CouponUsed[]
+
+  weeklyRules    CouponWeeklyRule[]
+}
+
+model User {
+  id          String       @id @default(cuid())
+  gender      String?      // オプショナルに変更（簡易登録用）
+  birthDate   String?      /// @access admin // オプショナルに変更
+  university  String?      /// @access admin // オプショナルに変更
+  faculty     String?      /// @access admin // オプショナルに変更
+  grade       String?      /// @access admin // オプショナルに変更
+  city        String?      /// @access admin // オプショナルに変更
+  email       String       @unique /// @access admin
+  password    String       /// @access none
+  
+  // メール認証関連フィールド
+  emailVerified Boolean    @default(false)
+  verifyToken   String?    @unique
+  verifyExpires DateTime?
+  
+  // プッシュ通知用トークン
+  pushToken     String?
+  
+  emailVerifiedAt DateTime?
+  createdAt   DateTime     @default(now())
+  usedCoupons CouponUsed[]
+  favorites   Favorite[]
+  emailVerifications EmailVerification[]
+}
+
+enum CouponStatus {
+  UNUSED
+  USED
+}
+
+model CouponUsed {
+  id        Int          @id @default(autoincrement())
+  userId    String
+  couponId  Int
+  usedAt    DateTime?
+  status    CouponStatus @default(UNUSED)
+  usedCount Int          @default(0)
+  user      User         @relation(fields: [userId], references: [id])
+  coupon    Coupon       @relation(fields: [couponId], references: [id])
+
+  @@unique([userId, couponId]) // 正しいフィールド名に修正
+}
+
+enum Weekday {
+  MON
+  TUE
+  WED
+  THU
+  FRI
+  SAT
+  SUN
+}
+
+model CouponWeeklyRule {
+  id        Int      @id @default(autoincrement())
+  // 旧：storeId 運用を残す（後方互換）
+  storeId   String?
+  store     Store?   @relation(fields: [storeId], references: [id])
+
+  // 新：couponId を追加（本命）
+  couponId  Int?
+  coupon    Coupon?  @relation(fields: [couponId], references: [id])
+
+  weekday   Weekday
+  startTime String?  // null なら利用不可
+  endTime   String?
+
+  @@unique([storeId, weekday])     // ← 旧運用の一意制約（storeId が null の行には効かない）
+  @@unique([couponId, weekday])    // ← 新運用の一意制約（couponId が null の行には効かない）
+  @@index([couponId])
+}
+
+
+model CouponSpecialDate {
+  id        Int      @id @default(autoincrement())
+  storeId   String
+  date      DateTime // 2025-12-24 みたいな日付（時間は00:00で使う）
+  startTime String? // null ならその日はクーポン使用不可
+  endTime   String?
+
+  store Store @relation(fields: [storeId], references: [id])
+
+  @@unique([storeId, date])
+}
+
+model JobPosting {
+  id          Int      @id @default(autoincrement())
+  storeId     String
+  title       String
+  location    String
+  phone       String
+  headcount   Int
+  hourlyWage  String?  // 時給
+  workContent String?  @db.Text // 業務内容
+  notes       String?  @db.Text // 備考
+  description String?  // 旧フィールド（互換性のため残す）
+  tags        String[] // ← PostgreSQL の場合
+  // tags     Json     // ← MySQL の場合はこっちに差し替え
+
+  store     Store    @relation(fields: [storeId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Store {
+  id              String   @id @default(cuid())
+  name            String
+  category        String
+  location        String
+  lat             Float?
+  lng             Float?
+  discount        String?
+  image           String?
+  createdAt       DateTime @default(now())
+  couponStartTime String?
+  couponEndTime   String?
+  distance        Float?
+
+  // 店舗に紐づくクーポン一覧
+  coupons   Coupon[]
+  favorites Favorite[]
+  storeUser StoreUser?
+
+  couponWeeklyRules  CouponWeeklyRule[]
+  couponSpecialDates CouponSpecialDate[]
+
+  job JobPosting[]
+  advertisements StoreAdvertisement[]
+}
+
+model StudentDiscount {
+  id           Int      @id @default(autoincrement())
+  chain        String // マクドナルド
+  discount     String? // 「学生証提示で10%OFF」
+  description  String? // 「全メニュー対象…」
+  requirements String? // 「学生証の提示が必要」
+  category     String? // 「ファストフード」
+  url          String? // 公式サイトへのリンクが欲しいとき
+  logoUrl      String?  @db.Text
+  createdAt    DateTime @default(now())
+}
+
+// 求人のデータベース
+model StoreEmploy {
+  id       Int      @id @default(autoincrement())
+  name     String
+  category String
+  wage     Int
+  phone    String?
+  location String
+  hours    String
+  tags     String[]
+  imageUrl String?
+}
+
+model StoreUser {
+  id           String  @id @default(cuid())
+  email        String  @unique /// @access admin
+  passwordHash String  /// @access none
+  name         String?
+  isEmailVerified Boolean @default(false)
+  emailVerifiedAt DateTime?
+  
+  // パスワードリセット用フィールド
+  resetToken       String?   @unique
+  resetTokenExpiry DateTime?
+
+  storeId   String?  @unique
+  store     Store?   @relation(fields: [storeId], references: [id])
+  createdAt DateTime @default(now())
+  emailVerifications EmailVerification[]
+}
+
+model EmailVerification {
+  id        Int      @id @default(autoincrement())
+  email     String   
+  token     String   @unique
+  type      EmailVerificationType
+  expiresAt DateTime
+  isUsed    Boolean  @default(false)
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+  
+  // Relations
+  userId      String?
+  storeUserId String?
+  user        User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeUser   StoreUser? @relation(fields: [storeUserId], references: [id], onDelete: Cascade)
+  
+  @@index([token])
+  @@index([email, type])
+}
+
+enum EmailVerificationType {
+  REGISTRATION  // 新規登録時の認証
+  PASSWORD_RESET // パスワードリセット  
+  EMAIL_CHANGE  // メール変更時の認証
+}
+
+model StoreAdvertisement {
+  id          Int      @id @default(autoincrement())
+  storeId     String
+  title       String   // 広告タイトル
+  description String?  // 広告内容
+  imageUrl    String   // 画像のURL
+  isActive    Boolean  @default(true)  // 表示/非表示の切り替え用
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  store Store @relation(fields: [storeId], references: [id])
+  
+  @@index([storeId])
+}
