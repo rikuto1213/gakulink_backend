@@ -1,4 +1,4 @@
-+// app/api/coupons/[id]/use/route.ts
+// app/api/coupons/[id]/use/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
