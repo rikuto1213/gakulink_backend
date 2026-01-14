@@ -8,12 +8,19 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { email, password, gender, birthDate, university, faculty, grade, city } = body;
+    const { email, password, name, gender, birthDate, university, faculty, grade, city } = body;
 
     // バリデーション
     if (!email || !password) {
       return NextResponse.json(
         { error: 'メールアドレスとパスワードは必須です' },
+        { status: 400 }
+      );
+    }
+
+    if (password.length < 8) {
+      return NextResponse.json(
+        { error: 'パスワードは8文字以上で入力してください' },
         { status: 400 }
       );
     }
@@ -38,12 +45,12 @@ export async function POST(request: NextRequest) {
       data: {
         email,
         password: hashedPassword,
-        gender,
-        birthDate,
-        university,
-        faculty,
-        grade,
-        city,
+        gender: gender || null,
+        birthDate: birthDate || null,
+        university: university || null,
+        faculty: faculty || null,
+        grade: grade || null,
+        city: city || null,
         emailVerified: false,
       },
       select: {

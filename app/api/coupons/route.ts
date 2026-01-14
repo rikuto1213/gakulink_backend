@@ -8,6 +8,9 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const storeId = searchParams.get('storeId');
     const isValid = searchParams.get('isValid');
+    const includeStore = searchParams.get('includeStore') === 'true';
+    const includeUsage = searchParams.get('includeUsage') === 'true';
+    const userId = searchParams.get('userId');
 
     const where: any = {};
 
@@ -21,18 +24,46 @@ export async function GET(request: NextRequest) {
       };
     }
 
+    const include: any = {
+      weeklyRules: true,
+    };
+
+    if (includeStore) {
+      include.store = {
+        select: {
+          id: true,
+          name: true,
+          category: true,
+          image: true,
+          location: true,
+          distance: true,
+        }
+      };
+    }
+
+    if (includeUsage && userId) {
+      include.usedByUsers = {
+        where: {
+          userId: userId,
+        },
+        select: {
+          id: true,
+          status: true,
+          usedCount: true,
+          usedAt: true,
+        }
+      };
+    }
+
     const coupons = await prisma.coupon.findMany({
       where,
-      include: {
-        store: true,
-        weeklyRules: true,
-      },
+      include,
       orderBy: {
         createdAt: 'desc',
       },
     });
 
-    return NextResponse.json(coupons);
+    return NextResponse.json({ success: true, coupons });
   } catch (error) {
     console.error('Get coupons error:', error);
     return NextResponse.json(
