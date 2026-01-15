@@ -31,6 +31,7 @@ export async function POST(request: NextRequest) {
       lat,
       lng,
       discount,
+      image,
       couponStartTime,
       couponEndTime,
     } = body;
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
           lat: lat || null,
           lng: lng || null,
           discount: discount || null,
+          image: image || null,
           couponStartTime: couponStartTime || null,
           couponEndTime: couponEndTime || null,
         },

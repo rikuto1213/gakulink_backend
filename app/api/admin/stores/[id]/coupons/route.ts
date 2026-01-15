@@ -1,6 +1,7 @@
 // app/api/admin/stores/[id]/coupons/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
 
 // GET: クーポン一覧取得
 export async function GET(
@@ -79,7 +80,26 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        {
+          error: 'JSONの形式が不正です',
+          message: 'Content-Type: application/json と正しいJSON（キーは""で囲む）で送信してください',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { error: 'リクエストボディが不正です' },
+        { status: 400 }
+      );
+    }
+
     const {
       title,
       description,
@@ -110,25 +130,47 @@ export async function POST(
       );
     }
 
-    const lastCoupon = await prisma.coupon.findFirst({
-      where: { storeId },
-      orderBy: { code: 'desc' },
-      select: { code: true },
-    });
-    const nextCode = (lastCoupon?.code ?? 100000) + 1;
+    const MAX_CODE_RETRY = 3;
+    let coupon: any = null;
 
-    // クーポン作成
-    const coupon = await prisma.coupon.create({
-      data: {
-        storeId,
-        code: nextCode,
-        title,
-        description: description ?? null,
-        maxUsesPerUser: maxUsesPerUser ?? 1,
-        maxUsesTotal: maxUsesTotal ?? null,
-        validUntil: validUntilInput ? new Date(validUntilInput) : null,
-      },
-    });
+    for (let attempt = 0; attempt < MAX_CODE_RETRY; attempt++) {
+      const lastCoupon = await prisma.coupon.findFirst({
+        // NOTE: schema.prisma では Coupon.code がグローバルで @unique。
+        // storeId で絞ると他店舗と衝突して P2002 になり 500 になるため、全体の最大値から採番する。
+        orderBy: { code: 'desc' },
+        select: { code: true },
+      });
+
+      const nextCode = (lastCoupon?.code ?? 100000) + 1;
+      try {
+        coupon = await prisma.coupon.create({
+          data: {
+            storeId,
+            code: nextCode,
+            title,
+            description: description ?? null,
+            maxUsesPerUser: maxUsesPerUser ?? 1,
+            maxUsesTotal: maxUsesTotal ?? null,
+            validUntil: validUntilInput ? new Date(validUntilInput) : null,
+          },
+        });
+        break;
+      } catch (error) {
+        // code 一意制約に当たったら再試行
+        // NOTE: serverless/バンドル環境で instanceof が効かないケースがあるため code で判定する
+        if ((error as any)?.code === 'P2002') {
+          continue;
+        }
+        throw error;
+      }
+    }
+
+    if (!coupon) {
+      return NextResponse.json(
+        { error: 'クーポンコードが重複しました。もう一度お試しください' },
+        { status: 409 }
+      );
+    }
 
     // 週ルール追加
     if (weeklyRules && Array.isArray(weeklyRules)) {
