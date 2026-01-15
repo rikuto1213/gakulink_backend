@@ -10,11 +10,19 @@ export async function PUT(
   try {
     const { id, couponId } = await params;
     const storeId = id;
+    const couponIdNum = parseInt(couponId, 10);
+
+    if (isNaN(couponIdNum)) {
+      return NextResponse.json(
+        { error: '無効なクーポンIDです' },
+        { status: 400 }
+      );
+    }
 
     // クーポン存在確認
     const existingCoupon = await prisma.coupon.findFirst({
       where: {
-        id: couponId,
+        id: couponIdNum,
         storeId,
       },
     });
@@ -42,7 +50,7 @@ export async function PUT(
 
     // クーポン更新
     const updatedCoupon = await prisma.coupon.update({
-      where: { id: couponId },
+      where: { id: couponIdNum },
       data: {
         ...(title && { title }),
         ...(description !== undefined && { description }),
@@ -78,11 +86,19 @@ export async function DELETE(
   try {
     const { id, couponId } = await params;
     const storeId = id;
+    const couponIdNum = parseInt(couponId, 10);
+
+    if (isNaN(couponIdNum)) {
+      return NextResponse.json(
+        { error: '無効なクーポンIDです' },
+        { status: 400 }
+      );
+    }
 
     // クーポン存在確認
     const existingCoupon = await prisma.coupon.findFirst({
       where: {
-        id: couponId,
+        id: couponIdNum,
         storeId,
       },
     });
@@ -96,20 +112,20 @@ export async function DELETE(
 
     // 関連データを削除
     await prisma.couponUsed.deleteMany({
-      where: { couponId },
+      where: { couponId: couponIdNum },
     });
 
     await prisma.couponWeeklyRule.deleteMany({
-      where: { couponId },
+      where: { couponId: couponIdNum },
     });
 
     await prisma.couponSpecialDate.deleteMany({
-      where: { couponId },
+      where: { couponId: couponIdNum },
     });
 
     // クーポン削除
     await prisma.coupon.delete({
-      where: { id: couponId },
+      where: { id: couponIdNum },
     });
 
     return NextResponse.json({
