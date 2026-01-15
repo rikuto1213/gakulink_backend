@@ -22,17 +22,16 @@ export async function GET(request: NextRequest) {
       include: {
         store: {
           include: {
-            Coupon: {
+            coupons: {
               where: {
-                isActive: true,
                 OR: [
-                  { expiresAt: null },
-                  { expiresAt: { gte: new Date() } },
+                  { validUntil: null },
+                  { validUntil: { gte: new Date() } },
                 ],
               },
               include: {
-                CouponWeeklyRule: true,
-                CouponUsed: {
+                weeklyRules: true,
+                usedByUsers: {
                   where: {
                     userId: userId,
                   },
@@ -53,30 +52,30 @@ export async function GET(request: NextRequest) {
       favoriteId: fav.id,
       name: fav.store.name,
       category: fav.store.category,
-      image: fav.store.imageUrl,
-      location: fav.store.address,
-      address: fav.store.address,
-      hasStudentDiscount: fav.store.hasStudentDiscount,
-      rating: 4.5, // TODO: 実際の評価を実装
-      reviewCount: 0, // TODO: レビュー数を実装
-      distance: 0, // TODO: 位置情報から距離を計算
-      activeCoupons: fav.store.Coupon.length,
-      coupons: fav.store.Coupon.map((coupon) => ({
+      image: fav.store.image,
+      location: fav.store.location,
+      discount: fav.store.discount,
+      lat: fav.store.lat,
+      lng: fav.store.lng,
+      distance: fav.store.distance || 0,
+      activeCoupons: fav.store.coupons.length,
+      coupons: fav.store.coupons.map((coupon) => ({
         id: coupon.id,
+        code: coupon.code,
         title: coupon.title,
         description: coupon.description,
-        discountType: coupon.discountType,
-        discountValue: coupon.discountValue,
-        expiresAt: coupon.expiresAt,
+        validUntil: coupon.validUntil,
         maxUsesPerUser: coupon.maxUsesPerUser,
-        requiresStudentId: coupon.requiresStudentId,
-        weeklyRules: coupon.CouponWeeklyRule,
-        usedCount: coupon.CouponUsed.length > 0 ? coupon.CouponUsed[0].usedCount : 0,
-        isUsed: coupon.CouponUsed.length > 0,
+        maxUsesTotal: coupon.maxUsesTotal,
+        totalUsedCount: coupon.totalUsedCount,
+        weeklyRules: coupon.weeklyRules,
+        usedCount: coupon.usedByUsers.length > 0 ? coupon.usedByUsers[0].usedCount : 0,
+        isUsed: coupon.usedByUsers.length > 0,
+        status: coupon.usedByUsers.length > 0 ? coupon.usedByUsers[0].status : 'UNUSED',
       })),
       createdAt: fav.createdAt,
     }));
-data
+
     return NextResponse.json({
       success: true,
       favorites: formattedFavorites,
@@ -140,12 +139,11 @@ export async function POST(request: NextRequest) {
       include: {
         store: {
           include: {
-            Coupon: {
+            coupons: {
               where: {
-                isActive: true,
                 OR: [
-                  { expiresAt: null },
-                  { expiresAt: { gte: new Date() } },
+                  { validUntil: null },
+                  { validUntil: { gte: new Date() } },
                 ],
               },
             },
@@ -162,7 +160,7 @@ export async function POST(request: NextRequest) {
         favoriteId: favorite.id,
         name: favorite.store.name,
         category: favorite.store.category,
-        activeCoupons: favorite.store.Coupon.length,
+        activeCoupons: favorite.store.coupons.length,
       },
     });
   } catch (error) {
