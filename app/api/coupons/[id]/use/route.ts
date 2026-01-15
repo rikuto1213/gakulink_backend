@@ -1,6 +1,7 @@
 // app/api/coupons/[id]/use/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getCouponAvailabilityNow } from '@/lib/couponAvailability';
 
 export async function POST(
   request: NextRequest,
@@ -22,6 +23,16 @@ export async function POST(
     // クーポンの存在確認
     const coupon = await prisma.coupon.findUnique({
       where: { id: couponId },
+      include: {
+        weeklyRules: true,
+        store: {
+          select: {
+            id: true,
+            couponStartTime: true,
+            couponEndTime: true,
+          },
+        },
+      },
     });
 
     if (!coupon) {
@@ -29,6 +40,57 @@ export async function POST(
         { error: 'クーポンが見つかりません' },
         { status: 404 }
       );
+    }
+
+    // 店舗が紐づいていないクーポンは時間判定できないため、ここでは許可（必要なら後で要件化）
+    if (coupon.storeId && coupon.store) {
+      const storeWeeklyRules = await prisma.couponWeeklyRule.findMany({
+        where: {
+          storeId: coupon.storeId,
+          couponId: null,
+        },
+        select: {
+          weekday: true,
+          startTime: true,
+          endTime: true,
+        },
+      });
+
+      const specialDates = await prisma.couponSpecialDate.findMany({
+        where: { storeId: coupon.storeId },
+        select: {
+          date: true,
+          startTime: true,
+          endTime: true,
+        },
+      });
+
+      const availability = getCouponAvailabilityNow({
+        storeDefaultStartTime: coupon.store.couponStartTime ?? null,
+        storeDefaultEndTime: coupon.store.couponEndTime ?? null,
+        couponWeeklyRules: coupon.weeklyRules.map((r) => ({
+          weekday: r.weekday,
+          startTime: r.startTime ?? null,
+          endTime: r.endTime ?? null,
+        })),
+        storeWeeklyRules: storeWeeklyRules.map((r) => ({
+          weekday: r.weekday,
+          startTime: r.startTime ?? null,
+          endTime: r.endTime ?? null,
+        })),
+        specialDates: specialDates.map((d) => ({
+          date: d.date,
+          startTime: d.startTime ?? null,
+          endTime: d.endTime ?? null,
+        })),
+      });
+
+      if (!availability.isAvailable) {
+        return NextResponse.json(
+          { error: availability.reason || '現在はクーポンを利用できません' },
+          { status: 400 }
+        );
+      }
     }
 
     // 有効期限チェック

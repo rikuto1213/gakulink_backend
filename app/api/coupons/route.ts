@@ -9,6 +9,7 @@ export async function GET(request: NextRequest) {
     const storeId = searchParams.get('storeId');
     const isValid = searchParams.get('isValid');
     const includeStore = searchParams.get('includeStore') === 'true';
+    const includeTimeConfig = searchParams.get('includeTimeConfig') === 'true';
     const includeUsage = searchParams.get('includeUsage') === 'true';
     const userId = searchParams.get('userId');
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
       weeklyRules: true,
     };
 
-    if (includeStore) {
+    if (includeStore || includeTimeConfig) {
       include.store = {
         select: {
           id: true,
@@ -37,7 +38,11 @@ export async function GET(request: NextRequest) {
           image: true,
           location: true,
           distance: true,
-        }
+          couponStartTime: includeTimeConfig,
+          couponEndTime: includeTimeConfig,
+          couponWeeklyRules: includeTimeConfig,
+          couponSpecialDates: includeTimeConfig,
+        },
       };
     }
 
