@@ -8,7 +8,19 @@ const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        {
+          error: 'リクエスト形式が不正です',
+          message: 'JSON形式で送信してください（Content-Type: application/json）',
+        },
+        { status: 400 }
+      );
+    }
+
     const {
       email,
       password,
@@ -24,9 +36,21 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // バリデーション
-    if (!email || !password || !storeName || !category || !location) {
+    const missingFields: string[] = [];
+    if (!email) missingFields.push('email');
+    if (!password) missingFields.push('password');
+    if (!storeName) missingFields.push('storeName');
+    if (!category) missingFields.push('category');
+    if (!location) missingFields.push('location');
+
+    if (missingFields.length > 0) {
+      console.warn('Store registration validation failed', {
+        missingFields,
+        receivedKeys: body && typeof body === 'object' ? Object.keys(body) : null,
+        hasEmail: Boolean(email),
+      });
       return NextResponse.json(
-        { error: '必須項目を入力してください' },
+        { error: '必須項目を入力してください', missingFields },
         { status: 400 }
       );
     }
