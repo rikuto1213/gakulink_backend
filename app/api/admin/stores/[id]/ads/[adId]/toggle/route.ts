@@ -1,0 +1,48 @@
+// app/api/admin/stores/[id]/ads/[adId]/toggle/route.ts
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+
+// PUT: 広告のアクティブ状態をトグル
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; adId: string }> }
+) {
+  try {
+    const { id, adId } = await params;
+    const storeId = id;
+
+    // 広告存在確認
+    const existingAd = await prisma.storeAdvertisement.findFirst({
+      where: {
+        id: adId,
+        storeId,
+      },
+    });
+
+    if (!existingAd) {
+      return NextResponse.json(
+        { error: '広告が見つかりません' },
+        { status: 404 }
+      );
+    }
+
+    // トグル
+    const updatedAd = await prisma.storeAdvertisement.update({
+      where: { id: adId },
+      data: {
+        isActive: !existingAd.isActive,
+      },
+    });
+
+    return NextResponse.json({
+      message: updatedAd.isActive ? '広告を有効化しました' : '広告を無効化しました',
+      isActive: updatedAd.isActive,
+    });
+  } catch (error) {
+    console.error('Ad toggle error:', error);
+    return NextResponse.json(
+      { error: 'ステータスの変更に失敗しました' },
+      { status: 500 }
+    );
+  }
+}
