@@ -39,9 +39,6 @@ export async function PUT(
       title,
       description,
       imageUrl,
-      targetUrl,
-      startDate,
-      endDate,
       isActive,
     } = body;
 
@@ -51,9 +48,6 @@ export async function PUT(
         ...(title && { title }),
         ...(description !== undefined && { description }),
         ...(imageUrl !== undefined && { imageUrl }),
-        ...(targetUrl !== undefined && { targetUrl }),
-        ...(startDate && { startDate: new Date(startDate) }),
-        ...(endDate !== undefined && { endDate: endDate ? new Date(endDate) : null }),
         ...(isActive !== undefined && { isActive }),
       },
     });

@@ -54,16 +54,13 @@ export async function POST(
       title,
       description,
       imageUrl,
-      targetUrl,
-      startDate,
-      endDate,
       isActive,
     } = body;
 
     // バリデーション
-    if (!title || !description) {
+    if (!title) {
       return NextResponse.json(
-        { error: 'タイトルと説明は必須です' },
+        { error: 'タイトルは必須です' },
         { status: 400 }
       );
     }
@@ -72,11 +69,8 @@ export async function POST(
       data: {
         storeId,
         title,
-        description,
+        description: description ?? null,
         imageUrl: imageUrl || '',
-        targetUrl: targetUrl || '',
-        startDate: startDate ? new Date(startDate) : new Date(),
-        endDate: endDate ? new Date(endDate) : null,
         isActive: isActive !== undefined ? isActive : true,
       },
     });
