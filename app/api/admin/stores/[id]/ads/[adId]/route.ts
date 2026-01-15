@@ -10,11 +10,19 @@ export async function PUT(
   try {
     const { id, adId } = await params;
     const storeId = id;
+    const adIdNum = parseInt(adId, 10);
+
+    if (isNaN(adIdNum)) {
+      return NextResponse.json(
+        { error: '無効な広告IDです' },
+        { status: 400 }
+      );
+    }
 
     // 広告存在確認
     const existingAd = await prisma.storeAdvertisement.findFirst({
       where: {
-        id: adId,
+        id: adIdNum,
         storeId,
       },
     });
@@ -38,7 +46,7 @@ export async function PUT(
     } = body;
 
     const updatedAd = await prisma.storeAdvertisement.update({
-      where: { id: adId },
+      where: { id: adIdNum },
       data: {
         ...(title && { title }),
         ...(description !== undefined && { description }),
@@ -71,11 +79,19 @@ export async function DELETE(
   try {
     const { id, adId } = await params;
     const storeId = id;
+    const adIdNum = parseInt(adId, 10);
+
+    if (isNaN(adIdNum)) {
+      return NextResponse.json(
+        { error: '無効な広告IDです' },
+        { status: 400 }
+      );
+    }
 
     // 広告存在確認
     const existingAd = await prisma.storeAdvertisement.findFirst({
       where: {
-        id: adId,
+        id: adIdNum,
         storeId,
       },
     });
@@ -88,7 +104,7 @@ export async function DELETE(
     }
 
     await prisma.storeAdvertisement.delete({
-      where: { id: adId },
+      where: { id: adIdNum },
     });
 
     return NextResponse.json({
