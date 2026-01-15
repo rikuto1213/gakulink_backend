@@ -17,12 +17,11 @@ export async function GET(
       include: {
         store: {
           include: {
-            Coupon: {
+            coupons: {
               where: {
-                isActive: true,
                 OR: [
-                  { expiresAt: null },
-                  { expiresAt: { gte: new Date() } },
+                  { validUntil: null },
+                  { validUntil: { gte: new Date() } },
                 ],
               },
             },
@@ -39,14 +38,15 @@ export async function GET(
       id: fav.store.id,
       name: fav.store.name,
       category: fav.store.category,
-      location: fav.store.address,
-      address: fav.store.address,
-      hasStudentDiscount: fav.store.hasStudentDiscount,
-      image: fav.store.imageUrl,
+      location: fav.store.location,
+      image: fav.store.image,
+      discount: fav.store.discount,
+      lat: fav.store.lat,
+      lng: fav.store.lng,
       rating: 4.5, // TODO: 実際の評価を実装
       reviewCount: 0, // TODO: レビュー数を実装
-      distance: 0, // TODO: 位置情報から距離を計算
-      activeCoupons: fav.store.Coupon.length,
+      distance: fav.store.distance ?? 0,
+      activeCoupons: fav.store.coupons.length,
     }));
 
     return NextResponse.json(stores);

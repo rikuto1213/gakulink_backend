@@ -14,13 +14,13 @@ export async function GET(
     const store = await prisma.store.findUnique({
       where: { id: storeId },
       include: {
-        StoreUser: {
-          include: {
-            user: {
-              select: {
-                email: true,
-              },
-            },
+        storeUser: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            isEmailVerified: true,
+            emailVerifiedAt: true,
           },
         },
       },
@@ -55,30 +55,28 @@ export async function PUT(
     const body = await request.json();
     const {
       name,
-      description,
-      address,
-      phoneNumber,
-      email,
-      websiteUrl,
       category,
-      hasStudentDiscount,
-      openingHours,
-      imageUrl,
+      location,
+      discount,
+      image,
+      lat,
+      lng,
+      couponStartTime,
+      couponEndTime,
     } = body;
 
     const updatedStore = await prisma.store.update({
       where: { id: storeId },
       data: {
         ...(name && { name }),
-        ...(description !== undefined && { description }),
-        ...(address && { address }),
-        ...(phoneNumber && { phoneNumber }),
-        ...(email && { email }),
-        ...(websiteUrl !== undefined && { websiteUrl }),
         ...(category && { category }),
-        ...(hasStudentDiscount !== undefined && { hasStudentDiscount }),
-        ...(openingHours !== undefined && { openingHours }),
-        ...(imageUrl !== undefined && { imageUrl }),
+        ...(location !== undefined && { location }),
+        ...(discount !== undefined && { discount }),
+        ...(image !== undefined && { image }),
+        ...(lat !== undefined && { lat: Number(lat) }),
+        ...(lng !== undefined && { lng: Number(lng) }),
+        ...(couponStartTime !== undefined && { couponStartTime }),
+        ...(couponEndTime !== undefined && { couponEndTime }),
       },
     });
 

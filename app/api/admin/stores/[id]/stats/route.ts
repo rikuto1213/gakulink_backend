@@ -30,10 +30,10 @@ export async function GET(
     const activeCoupons = await prisma.coupon.count({
       where: {
         storeId,
-        isActive: true,
-        expiresAt: {
-          gte: new Date(),
-        },
+        OR: [
+          { validUntil: null },
+          { validUntil: { gte: new Date() } },
+        ],
       },
     });
 
@@ -77,16 +77,14 @@ export async function GET(
     const popularCoupons = await prisma.coupon.findMany({
       where: { storeId },
       include: {
-        CouponUsed: {
+        usedByUsers: {
           select: {
             usedCount: true,
           },
         },
       },
       orderBy: {
-        CouponUsed: {
-          _count: 'desc',
-        },
+        totalUsedCount: 'desc',
       },
       take: 5,
     });
@@ -94,7 +92,7 @@ export async function GET(
     const ranking = popularCoupons.map((coupon) => ({
       id: coupon.id,
       title: coupon.title,
-      totalUsage: coupon.CouponUsed.reduce((sum, usage) => sum + (usage.usedCount || 0), 0),
+      totalUsage: coupon.usedByUsers.reduce((sum, usage) => sum + (usage.usedCount || 0), 0),
     }));
 
     // 最近の使用履歴
@@ -133,7 +131,7 @@ export async function GET(
       recentUsage: recentUsage.map((usage) => ({
         id: usage.id,
         couponTitle: usage.coupon.title,
-        date: usage.usedAt.toISOString(),
+        date: usage.usedAt ? usage.usedAt.toISOString() : null,
         user: usage.user.email,
         count: usage.usedCount,
       })),

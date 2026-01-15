@@ -38,15 +38,22 @@ export async function PUT(
     const {
       title,
       description,
-      discountType,
-      discountValue,
-      targetType,
-      targetDetails,
-      requiresStudentId,
       maxUsesPerUser,
+      maxUsesTotal,
+      validUntil,
       expiresAt,
-      isActive,
     } = body;
+
+    const validUntilInput = validUntil !== undefined ? validUntil : expiresAt;
+    if (validUntilInput) {
+      const parsed = new Date(validUntilInput);
+      if (isNaN(parsed.getTime())) {
+        return NextResponse.json(
+          { error: '有効期限の日付形式が不正です' },
+          { status: 400 }
+        );
+      }
+    }
 
     // クーポン更新
     const updatedCoupon = await prisma.coupon.update({
@@ -54,14 +61,11 @@ export async function PUT(
       data: {
         ...(title && { title }),
         ...(description !== undefined && { description }),
-        ...(discountType && { discountType }),
-        ...(discountValue && { discountValue }),
-        ...(targetType && { targetType }),
-        ...(targetDetails !== undefined && { targetDetails }),
-        ...(requiresStudentId !== undefined && { requiresStudentId }),
         ...(maxUsesPerUser !== undefined && { maxUsesPerUser }),
-        ...(expiresAt !== undefined && { expiresAt: expiresAt ? new Date(expiresAt) : null }),
-        ...(isActive !== undefined && { isActive }),
+        ...(maxUsesTotal !== undefined && { maxUsesTotal }),
+        ...(validUntilInput !== undefined && {
+          validUntil: validUntilInput ? new Date(validUntilInput) : null,
+        }),
       },
     });
 
@@ -116,10 +120,6 @@ export async function DELETE(
     });
 
     await prisma.couponWeeklyRule.deleteMany({
-      where: { couponId: couponIdNum },
-    });
-
-    await prisma.couponSpecialDate.deleteMany({
       where: { couponId: couponIdNum },
     });
 

@@ -52,18 +52,20 @@ export async function POST(
     const body = await request.json();
     const {
       title,
+      location,
+      phone,
+      headcount,
+      hourlyWage,
+      workContent,
+      notes,
       description,
-      requirements,
-      salary,
-      workingHours,
-      contactEmail,
-      isActive,
+      tags,
     } = body;
 
     // バリデーション
-    if (!title || !description) {
+    if (!title || !location || !phone || headcount === undefined) {
       return NextResponse.json(
-        { error: 'タイトルと説明は必須です' },
+        { error: 'タイトル、場所、電話番号、募集人数は必須です' },
         { status: 400 }
       );
     }
@@ -72,12 +74,14 @@ export async function POST(
       data: {
         storeId,
         title,
-        description,
-        requirements: requirements || '',
-        salary: salary || '',
-        workingHours: workingHours || '',
-        contactEmail: contactEmail || store.email,
-        isActive: isActive !== undefined ? isActive : true,
+        location,
+        phone,
+        headcount: Number(headcount),
+        hourlyWage: hourlyWage ?? null,
+        workContent: workContent ?? null,
+        notes: notes ?? null,
+        description: description ?? null,
+        tags: Array.isArray(tags) ? tags : [],
       },
     });
 

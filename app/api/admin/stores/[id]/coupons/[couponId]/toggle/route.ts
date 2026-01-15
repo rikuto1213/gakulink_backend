@@ -10,11 +10,19 @@ export async function PUT(
   try {
     const { id, couponId } = await params;
     const storeId = id;
+    const couponIdNum = parseInt(couponId, 10);
+
+    if (isNaN(couponIdNum)) {
+      return NextResponse.json(
+        { error: '無効なクーポンIDです' },
+        { status: 400 }
+      );
+    }
 
     // クーポン存在確認
     const existingCoupon = await prisma.coupon.findFirst({
       where: {
-        id: couponId,
+        id: couponIdNum,
         storeId,
       },
     });
@@ -26,25 +34,21 @@ export async function PUT(
       );
     }
 
-    // 期限切れチェック
-    if (existingCoupon.expiresAt && new Date(existingCoupon.expiresAt) < new Date()) {
-      return NextResponse.json(
-        { error: '期限切れのクーポンは有効化できません' },
-        { status: 400 }
-      );
-    }
+    const now = new Date();
+    const isCurrentlyActive = !existingCoupon.validUntil || new Date(existingCoupon.validUntil) >= now;
+    const nextValidUntil = isCurrentlyActive ? new Date(now.getTime() - 1000) : null;
 
     // トグル
     const updatedCoupon = await prisma.coupon.update({
-      where: { id: couponId },
+      where: { id: couponIdNum },
       data: {
-        isActive: !existingCoupon.isActive,
+        validUntil: nextValidUntil,
       },
     });
 
     return NextResponse.json({
-      message: updatedCoupon.isActive ? 'クーポンを有効化しました' : 'クーポンを無効化しました',
-      isActive: updatedCoupon.isActive,
+      message: nextValidUntil ? 'クーポンを無効化しました' : 'クーポンを有効化しました',
+      isActive: !nextValidUntil,
     });
   } catch (error) {
     console.error('Coupon toggle error:', error);

@@ -10,11 +10,19 @@ export async function PUT(
   try {
     const { id, jobId } = await params;
     const storeId = id;
+    const jobIdNum = parseInt(jobId, 10);
+
+    if (isNaN(jobIdNum)) {
+      return NextResponse.json(
+        { error: '無効な求人IDです' },
+        { status: 400 }
+      );
+    }
 
     // 求人存在確認
     const existingJob = await prisma.jobPosting.findFirst({
       where: {
-        id: jobId,
+        id: jobIdNum,
         storeId,
       },
     });
@@ -30,23 +38,27 @@ export async function PUT(
     const {
       title,
       description,
-      requirements,
-      salary,
-      workingHours,
-      contactEmail,
-      isActive,
+      location,
+      phone,
+      headcount,
+      hourlyWage,
+      workContent,
+      notes,
+      tags,
     } = body;
 
     const updatedJob = await prisma.jobPosting.update({
-      where: { id: jobId },
+      where: { id: jobIdNum },
       data: {
         ...(title && { title }),
+        ...(location !== undefined && { location }),
+        ...(phone !== undefined && { phone }),
+        ...(headcount !== undefined && { headcount: Number(headcount) }),
+        ...(hourlyWage !== undefined && { hourlyWage }),
+        ...(workContent !== undefined && { workContent }),
+        ...(notes !== undefined && { notes }),
         ...(description !== undefined && { description }),
-        ...(requirements !== undefined && { requirements }),
-        ...(salary !== undefined && { salary }),
-        ...(workingHours !== undefined && { workingHours }),
-        ...(contactEmail && { contactEmail }),
-        ...(isActive !== undefined && { isActive }),
+        ...(tags !== undefined && { tags: Array.isArray(tags) ? tags : [] }),
       },
     });
 
@@ -71,11 +83,19 @@ export async function DELETE(
   try {
     const { id, jobId } = await params;
     const storeId = id;
+    const jobIdNum = parseInt(jobId, 10);
+
+    if (isNaN(jobIdNum)) {
+      return NextResponse.json(
+        { error: '無効な求人IDです' },
+        { status: 400 }
+      );
+    }
 
     // 求人存在確認
     const existingJob = await prisma.jobPosting.findFirst({
       where: {
-        id: jobId,
+        id: jobIdNum,
         storeId,
       },
     });
@@ -88,7 +108,7 @@ export async function DELETE(
     }
 
     await prisma.jobPosting.delete({
-      where: { id: jobId },
+      where: { id: jobIdNum },
     });
 
     return NextResponse.json({

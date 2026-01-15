@@ -11,12 +11,16 @@ export async function GET(
     const { id } = await params;
     const storeId = id;
 
+    const specialDates = await prisma.couponSpecialDate.findMany({
+      where: { storeId },
+      orderBy: { date: 'asc' },
+    });
+
     const coupons = await prisma.coupon.findMany({
       where: { storeId },
       include: {
-        CouponWeeklyRule: true,
-        CouponSpecialDate: true,
-        CouponUsed: {
+        weeklyRules: true,
+        usedByUsers: {
           select: {
             usedCount: true,
           },
@@ -29,20 +33,18 @@ export async function GET(
 
     const formattedCoupons = coupons.map((coupon) => ({
       id: coupon.id,
+      code: coupon.code,
       title: coupon.title,
       description: coupon.description,
-      discountType: coupon.discountType,
-      discountValue: coupon.discountValue,
-      targetType: coupon.targetType,
-      targetDetails: coupon.targetDetails,
-      requiresStudentId: coupon.requiresStudentId,
       maxUsesPerUser: coupon.maxUsesPerUser,
-      expiresAt: coupon.expiresAt?.toISOString(),
-      isActive: coupon.isActive,
+      maxUsesTotal: coupon.maxUsesTotal,
+      validUntil: coupon.validUntil?.toISOString() ?? null,
+      expiresAt: coupon.validUntil?.toISOString() ?? null,
       status: getStatus(coupon),
-      usageCount: coupon.CouponUsed.reduce((sum, usage) => sum + (usage.usedCount || 0), 0),
-      weeklyRules: coupon.CouponWeeklyRule,
-      specialDates: coupon.CouponSpecialDate,
+      isActive: getStatus(coupon) === 'active',
+      usageCount: coupon.usedByUsers.reduce((sum, usage) => sum + (usage.usedCount || 0), 0),
+      weeklyRules: coupon.weeklyRules,
+      specialDates,
       createdAt: coupon.createdAt.toISOString(),
     }));
 
@@ -81,40 +83,50 @@ export async function POST(
     const {
       title,
       description,
-      discountType,
-      discountValue,
-      targetType,
-      targetDetails,
-      requiresStudentId,
       maxUsesPerUser,
+      maxUsesTotal,
+      validUntil,
       expiresAt,
-      isActive,
       weeklyRules,
       specialDates,
     } = body;
 
+    const validUntilInput = validUntil !== undefined ? validUntil : expiresAt;
+    if (validUntilInput) {
+      const parsed = new Date(validUntilInput);
+      if (isNaN(parsed.getTime())) {
+        return NextResponse.json(
+          { error: '有効期限の日付形式が不正です' },
+          { status: 400 }
+        );
+      }
+    }
+
     // バリデーション
-    if (!title || !discountValue) {
+    if (!title) {
       return NextResponse.json(
-        { error: 'タイトルと割引内容は必須です' },
+        { error: 'タイトルは必須です' },
         { status: 400 }
       );
     }
+
+    const lastCoupon = await prisma.coupon.findFirst({
+      where: { storeId },
+      orderBy: { code: 'desc' },
+      select: { code: true },
+    });
+    const nextCode = (lastCoupon?.code ?? 100000) + 1;
 
     // クーポン作成
     const coupon = await prisma.coupon.create({
       data: {
         storeId,
+        code: nextCode,
         title,
-        description: description || '',
-        discountType: discountType || 'percentage',
-        discountValue,
-        targetType: targetType || 'all',
-        targetDetails: targetDetails || '',
-        requiresStudentId: requiresStudentId || false,
-        maxUsesPerUser: maxUsesPerUser || 1,
-        expiresAt: expiresAt ? new Date(expiresAt) : null,
-        isActive: isActive !== undefined ? isActive : true,
+        description: description ?? null,
+        maxUsesPerUser: maxUsesPerUser ?? 1,
+        maxUsesTotal: maxUsesTotal ?? null,
+        validUntil: validUntilInput ? new Date(validUntilInput) : null,
       },
     });
 
@@ -123,7 +135,7 @@ export async function POST(
       await prisma.couponWeeklyRule.createMany({
         data: weeklyRules.map((rule: any) => ({
           couponId: coupon.id,
-          dayOfWeek: rule.dayOfWeek,
+          weekday: rule.weekday ?? rule.dayOfWeek,
           startTime: rule.startTime,
           endTime: rule.endTime,
         })),
@@ -134,10 +146,10 @@ export async function POST(
     if (specialDates && Array.isArray(specialDates)) {
       await prisma.couponSpecialDate.createMany({
         data: specialDates.map((date: any) => ({
-          couponId: coupon.id,
+          storeId,
           date: new Date(date.date),
-          isAvailable: date.isAvailable,
-          reason: date.reason || '',
+          startTime: date.startTime ?? null,
+          endTime: date.endTime ?? null,
         })),
       });
     }
@@ -163,8 +175,6 @@ export async function POST(
 
 // ステータス判定
 function getStatus(coupon: any): 'active' | 'inactive' | 'expired' {
-  if (coupon.expiresAt && new Date(coupon.expiresAt) < new Date()) {
-    return 'expired';
-  }
-  return coupon.isActive ? 'active' : 'inactive';
+  if (coupon.validUntil && new Date(coupon.validUntil) < new Date()) return 'expired';
+  return 'active';
 }
