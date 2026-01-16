@@ -10,18 +10,15 @@ export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const storeId = searchParams.get('storeId');
-    const isActive = searchParams.get('isActive');
 
-    // フィルター条件を構築
-    const where: any = {};
+    // フィルター条件を構築（公開用は isActive=true のみ）
+    const where: any = { isActive: true };
     
     if (storeId) {
       where.storeId = storeId;
     }
     
-    if (isActive !== null) {
-      where.isActive = isActive === 'true';
-    }
+    // NOTE: isActive クエリは公開用では受け付けない
 
     // 広告情報を取得（store情報を含む）
     const advertisements = await prisma.storeAdvertisement.findMany({

@@ -34,11 +34,31 @@ export async function PUT(
       );
     }
 
-    // トグル
+    let nextIsActive: boolean;
+    try {
+      const body = await request.json().catch(() => null);
+      const requested = (body as any)?.isActive;
+
+      if (typeof requested === 'boolean') {
+        nextIsActive = requested;
+      } else if (requested === undefined) {
+        // 互換: body が無い/未指定なら従来通りトグル
+        nextIsActive = !existingAd.isActive;
+      } else {
+        return NextResponse.json(
+          { error: 'isActive は boolean で指定してください' },
+          { status: 400 }
+        );
+      }
+    } catch {
+      // JSONパース失敗時は互換でトグル
+      nextIsActive = !existingAd.isActive;
+    }
+
     const updatedAd = await prisma.storeAdvertisement.update({
       where: { id: adIdNum },
       data: {
-        isActive: !existingAd.isActive,
+        isActive: nextIsActive,
       },
     });
 

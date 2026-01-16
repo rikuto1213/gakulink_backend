@@ -1,6 +1,8 @@
 // app/api/admin/stores/[id]/ads/[adId]/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import path from 'path';
+import { mkdir, writeFile } from 'fs/promises';
 
 // PUT: 広告更新
 export async function PUT(
@@ -34,20 +36,39 @@ export async function PUT(
       );
     }
 
-    const body = await request.json();
-    const {
-      title,
-      description,
-      imageUrl,
-      isActive,
-    } = body;
+    const form = await request.formData();
+    const titleRaw = form.get('title');
+    const descriptionRaw = form.get('description');
+    const isActiveRaw = form.get('isActive');
+    const image = form.get('image');
+
+    const title = typeof titleRaw === 'string' ? titleRaw.trim() : '';
+    if (!title) {
+      return NextResponse.json({ error: 'タイトルは必須です' }, { status: 400 });
+    }
+
+    const description = typeof descriptionRaw === 'string' ? descriptionRaw.trim() : undefined;
+    const isActive = typeof isActiveRaw === 'string' ? isActiveRaw === 'true' : undefined;
+
+    let nextImageUrl: string | undefined;
+    if (image instanceof File) {
+      const bytes = Buffer.from(await image.arrayBuffer());
+      const uploadsDir = path.join(process.cwd(), 'public', 'uploads', 'ads');
+      await mkdir(uploadsDir, { recursive: true });
+
+      const safeName = (image.name || 'image').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const fileName = `${Date.now()}-${safeName}`;
+      const filePath = path.join(uploadsDir, fileName);
+      await writeFile(filePath, bytes);
+      nextImageUrl = `/uploads/ads/${fileName}`;
+    }
 
     const updatedAd = await prisma.storeAdvertisement.update({
       where: { id: adIdNum },
       data: {
-        ...(title && { title }),
-        ...(description !== undefined && { description }),
-        ...(imageUrl !== undefined && { imageUrl }),
+        title,
+        ...(description !== undefined && { description: description || null }),
+        ...(nextImageUrl !== undefined && { imageUrl: nextImageUrl }),
         ...(isActive !== undefined && { isActive }),
       },
     });
