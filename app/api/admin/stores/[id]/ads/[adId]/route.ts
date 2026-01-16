@@ -4,6 +4,38 @@ import { prisma } from '@/lib/prisma';
 import path from 'path';
 import { mkdir, writeFile } from 'fs/promises';
 
+// GET: 広告詳細
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; adId: string }> }
+) {
+  try {
+    const { id, adId } = await params;
+    const storeId = id;
+    const adIdNum = parseInt(adId, 10);
+
+    if (isNaN(adIdNum)) {
+      return NextResponse.json({ error: '無効な広告IDです' }, { status: 400 });
+    }
+
+    const ad = await prisma.storeAdvertisement.findFirst({
+      where: {
+        id: adIdNum,
+        storeId,
+      },
+    });
+
+    if (!ad) {
+      return NextResponse.json({ error: '広告が見つかりません' }, { status: 404 });
+    }
+
+    return NextResponse.json({ ad });
+  } catch (error) {
+    console.error('Ad fetch error:', error);
+    return NextResponse.json({ error: '広告の取得に失敗しました' }, { status: 500 });
+  }
+}
+
 // PUT: 広告更新
 export async function PUT(
   request: NextRequest,
@@ -36,7 +68,15 @@ export async function PUT(
       );
     }
 
-    const form = await request.formData();
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return NextResponse.json(
+        { error: 'multipart/form-data で送信してください' },
+        { status: 400 }
+      );
+    }
     const titleRaw = form.get('title');
     const descriptionRaw = form.get('description');
     const isActiveRaw = form.get('isActive');
