@@ -42,6 +42,8 @@ export async function POST(
       );
     }
 
+    const isUnlimitedPerUser = coupon.maxUsesPerUser === -1;
+
     // 店舗が紐づいていないクーポンは時間判定できないため、ここでは許可（必要なら後で要件化）
     if (coupon.storeId && coupon.store) {
       const storeWeeklyRules = await prisma.couponWeeklyRule.findMany({
@@ -113,7 +115,7 @@ export async function POST(
 
     if (existingUsage) {
       // 使用回数チェック
-      if (existingUsage.usedCount >= coupon.maxUsesPerUser) {
+      if (!isUnlimitedPerUser && existingUsage.usedCount >= coupon.maxUsesPerUser) {
         return NextResponse.json(
           { error: 'このクーポンは使用回数の上限に達しています' },
           { status: 400 }
@@ -149,6 +151,7 @@ export async function POST(
         success: true,
         message: 'クーポンを使用しました',
         usage: updated,
+        remainingUses: isUnlimitedPerUser ? null : Math.max(0, coupon.maxUsesPerUser - updated.usedCount),
       });
     } else {
       // 新規使用
@@ -176,6 +179,7 @@ export async function POST(
         success: true,
         message: 'クーポンを使用しました',
         usage: newUsage,
+        remainingUses: isUnlimitedPerUser ? null : Math.max(0, coupon.maxUsesPerUser - newUsage.usedCount),
       });
     }
   } catch (error) {

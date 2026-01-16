@@ -1,6 +1,7 @@
 // app/api/auth/store/register/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { geocodeAddress } from '@/lib/geocoding';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
@@ -73,14 +74,19 @@ export async function POST(request: NextRequest) {
 
     // トランザクションで店舗とユーザーを作成
     const result = await prisma.$transaction(async (tx: any) => {
+      const coords =
+        (typeof lat === 'number' && typeof lng === 'number')
+          ? { lat, lng }
+          : await geocodeAddress(location);
+
       // 店舗作成
       const store = await tx.store.create({
         data: {
           name: storeName,
           category,
           location,
-          lat: lat || null,
-          lng: lng || null,
+          lat: coords?.lat ?? null,
+          lng: coords?.lng ?? null,
           discount: discount || null,
           image: image || null,
           couponStartTime: couponStartTime || null,

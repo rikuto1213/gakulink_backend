@@ -9,7 +9,8 @@
     "lint": "biome check",
     "format": "biome format --write",
     "postinstall": "prisma generate",
-    "seed": "ts-node --compiler-options {\\\"module\\\":\\\"CommonJS\\\"} scripts/seed-data.ts"
+    "seed": "ts-node --compiler-options {\\\"module\\\":\\\"CommonJS\\\"} scripts/seed-data.ts",
+    "backfill:store-latlng": "ts-node --compiler-options {\\\"module\\\":\\\"CommonJS\\\"} scripts/backfill-store-latlng.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",

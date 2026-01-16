@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { requireStoreAuth } from '@/lib/auth';
+import { geocodeAddress } from '@/lib/geocoding';
 
 export async function GET(request: NextRequest) {
   try {
@@ -68,6 +69,13 @@ export async function PUT(request: NextRequest) {
       couponEndTime,
     } = body || {};
 
+    const shouldGeocode =
+      typeof location === 'string' &&
+      location.trim().length > 0 &&
+      lat === undefined &&
+      lng === undefined;
+    const coords = shouldGeocode ? await geocodeAddress(location) : null;
+
     // 最低限のバリデーション（空更新も許可）
     const updated = await prisma.store.update({
       where: { id: storeId },
@@ -75,8 +83,8 @@ export async function PUT(request: NextRequest) {
         name: typeof name === 'string' ? name : undefined,
         category: typeof category === 'string' ? category : undefined,
         location: typeof location === 'string' ? location : undefined,
-        lat: typeof lat === 'number' ? lat : undefined,
-        lng: typeof lng === 'number' ? lng : undefined,
+        lat: coords ? coords.lat : typeof lat === 'number' ? lat : undefined,
+        lng: coords ? coords.lng : typeof lng === 'number' ? lng : undefined,
         discount: typeof discount === 'string' ? discount : undefined,
         image: typeof image === 'string' ? image : undefined,
         couponStartTime: typeof couponStartTime === 'string' ? couponStartTime : undefined,
