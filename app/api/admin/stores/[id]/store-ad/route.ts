@@ -26,7 +26,15 @@ export async function POST(
       );
     }
 
-    const form = await request.formData();
+    let form: FormData;
+    try {
+      form = await request.formData();
+    } catch {
+      return NextResponse.json(
+        { error: 'multipart/form-data で送信してください' },
+        { status: 400 }
+      );
+    }
     const titleRaw = form.get('title');
     const descriptionRaw = form.get('description');
     const isActiveRaw = form.get('isActive');
