@@ -1,3 +1,28 @@
+/**
+ * DELETE /api/jobs/:jobId
+ * 求人を削除
+ */
+export async function DELETE(request: NextRequest) {
+  try {
+    // URLからjobIdを取得
+    const url = new URL(request.url);
+    const pathParts = url.pathname.split('/');
+    const jobIdStr = pathParts[pathParts.length - 1];
+    const jobId = Number(jobIdStr);
+    if (!jobId || isNaN(jobId)) {
+      return NextResponse.json({ error: '求人IDが不正です' }, { status: 400 });
+    }
+
+    // 削除処理
+    const deleted = await prisma.jobPosting.delete({
+      where: { id: jobId },
+    });
+    return NextResponse.json({ success: true, deleted }, { status: 200 });
+  } catch (error) {
+    console.error('Delete job error:', error);
+    return NextResponse.json({ error: '求人の削除に失敗しました' }, { status: 500 });
+  }
+}
 // app/api/jobs/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
