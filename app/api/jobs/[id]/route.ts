@@ -5,13 +5,14 @@ import { prisma } from '@/lib/prisma';
  * PUT /api/jobs/[id]
  * 求人を更新
  */
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+
+export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const jobId = Number(params.id);
+    const { id } = await context.params;
+    const jobId = Number(id);
     if (!jobId || isNaN(jobId)) {
       return NextResponse.json({ error: '求人IDが不正です' }, { status: 400 });
     }
-
     const data = await request.json();
     const updated = await prisma.jobPosting.update({
       where: { id: jobId },
@@ -28,9 +29,11 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
  * GET /api/jobs/[id]
  * 求人詳細取得
  */
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+
+export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const jobId = Number(params.id);
+    const { id } = await context.params;
+    const jobId = Number(id);
     if (!jobId || isNaN(jobId)) {
       return NextResponse.json({ error: '求人IDが不正です' }, { status: 400 });
     }
