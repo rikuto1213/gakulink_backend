@@ -72,3 +72,17 @@ export function requireStoreAuth(request: NextRequest): JWTPayload {
   
   return user;
 }
+
+// next-auth 用のオプション
+import { NextAuthOptions } from "next-auth";
+
+export const authOptions: NextAuthOptions = {
+  providers: [
+    // 例: GoogleProvider などをここに追加
+    // GoogleProvider({ clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }),
+  ],
+  session: {
+    strategy: "jwt",
+  },
+  // 必要に応じて callbacks など追加
+};
