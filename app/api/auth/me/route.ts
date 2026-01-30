@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   // 必要なユーザー情報のみ返す
   return NextResponse.json({
     user: {
-      id: session.user.id,
+      id: session.user.id ?? null,
       name: session.user.name,
       email: session.user.email,
       image: session.user.image,
