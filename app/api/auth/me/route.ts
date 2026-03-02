@@ -1,17 +1,22 @@
-import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-export async function GET(req: NextRequest) {
+const json = (body: unknown, status: number) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+
+export async function GET(req: Request) {
   try {
-    const payload = verifyToken(req);
+    const payload = verifyToken(req as any);
 
     if (!payload) {
-      return NextResponse.json({ error: '認証が必要です' }, { status: 401 });
+      return json({ error: '認証が必要です' }, 401);
     }
 
     if (payload.type !== 'user' || !payload.userId) {
-      return NextResponse.json({ error: 'ユーザー認証が必要です' }, { status: 403 });
+      return json({ error: 'ユーザー認証が必要です' }, 403);
     }
 
     const user = await prisma.user.findUnique({
@@ -31,12 +36,12 @@ export async function GET(req: NextRequest) {
     });
 
     if (!user) {
-      return NextResponse.json({ error: 'ユーザーが見つかりません' }, { status: 404 });
+      return json({ error: 'ユーザーが見つかりません' }, 404);
     }
 
-    return NextResponse.json({ user }, { status: 200 });
+    return json({ user }, 200);
   } catch (error) {
     console.error('GET /api/auth/me error:', error);
-    return NextResponse.json({ error: 'ユーザー情報の取得に失敗しました' }, { status: 500 });
+    return json({ error: 'ユーザー情報の取得に失敗しました' }, 500);
   }
 }
