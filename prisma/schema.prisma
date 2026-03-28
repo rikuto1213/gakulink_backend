@@ -34,6 +34,7 @@ model Coupon {
   totalUsedCount Int          @default(0)
   // 🔗 中間テーブル経由でUserとつながる
   usedByUsers    CouponUsed[]
+  surveys        StoreVisitSurvey[]
 
   weeklyRules    CouponWeeklyRule[]
 }
@@ -60,6 +61,7 @@ model User {
   emailVerifiedAt DateTime?
   createdAt   DateTime     @default(now())
   usedCoupons CouponUsed[]
+  surveys     StoreVisitSurvey[]
   favorites   Favorite[]
   emailVerifications EmailVerification[]
 }
@@ -159,6 +161,7 @@ model Store {
 
   // 店舗に紐づくクーポン一覧
   coupons   Coupon[]
+  surveys   StoreVisitSurvey[]
   favorites Favorite[]
   storeUser StoreUser?
 
@@ -167,6 +170,27 @@ model Store {
 
   job JobPosting[]
   advertisements StoreAdvertisement[]
+}
+
+model StoreVisitSurvey {
+  id                            Int      @id @default(autoincrement())
+  userId                        String
+  storeId                       String
+  couponId                      Int
+  appVisitTrigger               String
+  storeVisitCount               String
+  noAppVisitLikelihood          String
+  storeDiscoverySource          String
+  storeDiscoverySourceOtherText String?
+  createdAt                     DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  store  Store  @relation(fields: [storeId], references: [id])
+  coupon Coupon @relation(fields: [couponId], references: [id])
+
+  @@index([userId])
+  @@index([storeId])
+  @@index([couponId])
 }
 
 model StudentDiscount {
