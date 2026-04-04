@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 学割情報を取得
-    const discounts = await prisma.studentDiscount.findMany({
+    const discounts = await prisma.studentDiscount2.findMany({
       where,
       orderBy: {
         createdAt: 'desc',
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 学割情報を作成
-    const studentDiscount = await prisma.studentDiscount.create({
+    const studentDiscount = await prisma.studentDiscount2.create({
       data: {
         chain,
         discount,
