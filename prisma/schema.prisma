@@ -205,18 +205,6 @@ model StudentDiscount {
   createdAt    DateTime @default(now())
 }
 
-model StudentDiscount2 {
-  id           Int      @id @default(autoincrement())
-  chain        String
-  discount     String?
-  description  String?
-  requirements String?
-  category     String?
-  url          String?
-  logoUrl      String?  @db.Text
-  createdAt    DateTime @default(now())
-}
-
 // 求人のデータベース
 model StoreEmploy {
   id       Int      @id @default(autoincrement())

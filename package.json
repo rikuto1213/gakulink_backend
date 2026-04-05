@@ -10,6 +10,7 @@
     "format": "biome format --write",
     "postinstall": "prisma generate",
     "seed": "ts-node --compiler-options {\\\"module\\\":\\\"CommonJS\\\"} scripts/seed-data.ts",
+    "import:student-discounts": "ts-node --compiler-options {\\\"module\\\":\\\"CommonJS\\\"} scripts/import-student-discounts.ts",
     "backfill:store-latlng": "ts-node --compiler-options {\\\"module\\\":\\\"CommonJS\\\"} scripts/backfill-store-latlng.ts"
   },
   "dependencies": {
