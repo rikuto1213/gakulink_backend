@@ -26,7 +26,7 @@ async function main() {
     await prisma.couponWeeklyRule.deleteMany();
     await prisma.coupon.deleteMany();
     await prisma.jobPosting.deleteMany();
-    await prisma.studentDiscount2.deleteMany();
+    await prisma.studentDiscount.deleteMany();
     await prisma.storeAdvertisement.deleteMany();
     await prisma.store.deleteMany();
     await prisma.user.deleteMany();
@@ -327,7 +327,7 @@ async function main() {
     // 5. 学割情報作成
     console.log('学割情報を作成中...');
     const discounts = await Promise.all([
-      prisma.studentDiscount2.create({
+      prisma.studentDiscount.create({
         data: {
           chain: 'マクドナルド',
           discount: '学生証提示で10%OFF',
@@ -338,7 +338,7 @@ async function main() {
           logoUrl: 'https://via.placeholder.com/100x100?text=M',
         },
       }),
-      prisma.studentDiscount2.create({
+      prisma.studentDiscount.create({
         data: {
           chain: 'スターバックス',
           discount: 'ドリンク全品50円引き',
@@ -349,7 +349,7 @@ async function main() {
           logoUrl: 'https://via.placeholder.com/100x100?text=SB',
         },
       }),
-      prisma.studentDiscount2.create({
+      prisma.studentDiscount.create({
         data: {
           chain: 'ユニクロ',
           discount: '全品5%OFF',
@@ -360,7 +360,7 @@ async function main() {
           logoUrl: 'https://via.placeholder.com/100x100?text=UNIQLO',
         },
       }),
-      prisma.studentDiscount2.create({
+      prisma.studentDiscount.create({
         data: {
           chain: 'Amazon Prime Student',
           discount: '月額料金半額',
@@ -371,7 +371,7 @@ async function main() {
           logoUrl: 'https://via.placeholder.com/100x100?text=Prime',
         },
       }),
-      prisma.studentDiscount2.create({
+      prisma.studentDiscount.create({
         data: {
           chain: '吉野家',
           discount: '定食200円引き',

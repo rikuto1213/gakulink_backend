@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     }
 
     // 学割情報を取得
-    const discounts = await prisma.studentDiscount2.findMany({
+    const discounts = await prisma.studentDiscount.findMany({
       where,
       orderBy: {
         createdAt: 'desc',
